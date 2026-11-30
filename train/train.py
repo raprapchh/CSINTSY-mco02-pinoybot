@@ -10,7 +10,7 @@ import pandas as pd
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, classification_report
-from features import get_features
+from train.features import make_ngram_model
 
 SEED = 42
 
@@ -25,12 +25,11 @@ val_ids, test_ids = train_test_split(rest_ids, test_size=0.5, random_state=SEED)
 def build(ids):
     X = []
     y = []
-    # groups by sentence and use get_features to describe each word
     for sentence_id, sentence in data[data["sentence_id"].isin(ids)].groupby("sentence_id", sort=False):
         sentence = sentence.sort_values("word_id")
         tokens = sentence["word"].tolist()
         for i in range(len(tokens)):
-            X.append(get_features(tokens, i))
+            X.append(tokens[i])
             y.append(sentence.iloc[i]["label"])
     return X, y
 
@@ -40,7 +39,9 @@ X_val, y_val = build(val_ids)
 X_test, y_test = build(test_ids)
 print(f"Sentences: {len(train_ids)} train, {len(val_ids)} validation, {len(test_ids)} test")
 
-model = DecisionTreeClassifier(random_state=SEED)
+
+# model = make_ngram_model() # bayes
+model = make_ngram_model(DecisionTreeClassifier(random_state=SEED)) # tree
 model.fit(X_train, y_train)
 
 # validation: use this score to compare features and settings
@@ -53,6 +54,7 @@ prediction = model.predict(X_test)
 print("Test accuracy:", accuracy_score(y_test, prediction))
 print(classification_report(y_test, prediction))
 
-with open("pinoybot_model.pkl", "wb") as f:
+model_path = "pinoybot_model.pkl"
+with open(model_path, "wb") as f:
     pickle.dump(model, f)
-print("Model saved to pinoybot_model.pkl")
+print(f"Model saved to {model_path}")

@@ -10,7 +10,36 @@ Model training and feature extraction should be implemented in a separate script
 
 import os
 import pickle
+import csv
+from collections import Counter
+from pathlib import Path
 from typing import List
+
+from sklearn.pipeline import Pipeline
+
+from train.features import get_features
+
+def parse_csv(csv_path: str | Path = Path(__file__).with_name("final_dataset.csv")) -> List[List[str]]:
+    """Return [word, majority label] pairs, skipping rows without a majority."""
+    rows = []
+    with open(csv_path, newline="", encoding="utf-8-sig") as file:
+        reader = csv.DictReader(file)
+        required = {"word", "Group 1", "Group 2", "Group 3"}
+        if reader.fieldnames is None or not required.issubset(reader.fieldnames):
+            raise ValueError(f"CSV must contain columns: {', '.join(sorted(required))}")
+
+        for line, row in enumerate(reader, start=2):
+            word = row["word"]
+            votes = [row["Group 1"], row["Group 2"], row["Group 3"]]
+            if not word or any(vote not in {"ENG", "FIL", "OTH", ""} for vote in votes):
+                raise ValueError(f"Invalid word or label on CSV line {line}")
+
+            counts = Counter(vote for vote in votes if vote)
+            if counts:
+                label, count = counts.most_common(1)[0]
+                if count >= 2:
+                    rows.append([word, label])
+    return rows
 
 # Main tagging function
 def tag_language(tokens: List[str]) -> List[str]:
@@ -21,27 +50,29 @@ def tag_language(tokens: List[str]) -> List[str]:
     Returns:
         tags: List of predicted tags ("ENG", "FIL", or "OTH"), one per token.
     """
+    if not tokens:
+        return []
+
     # 1. Load your trained model from disk (e.g., using pickle or joblib)
     #    Example: with open('trained_model.pkl', 'rb') as f: model = pickle.load(f)
     #    (Replace with your actual model loading code)
 
+    model_path = Path(__file__).resolve().with_name("ngram_model.pkl")
+    # For the n-gram decision tree, use "decision_tree_ngram_model.pkl" instead.
+    with model_path.open("rb") as file:
+        model = pickle.load(file)
+
     # 2. Extract features from the input tokens to create the feature matrix
-    #    Example: features = ... (your feature extraction logic here)
+    features = tokens if isinstance(model, Pipeline) else [get_features(tokens, i) for i in range(len(tokens))]
 
     # 3. Use the model to predict the tags for each token
-    #    Example: predicted = model.predict(features)
+    predicted = model.predict(features)
 
     # 4. Convert the predictions to a list of strings ("ENG", "FIL", or "OTH")
-    #    Example: tags = [str(tag) for tag in predicted]
+    tags = [str(tag) for tag in predicted]
 
     # 5. Return the list of tags
-    #    return tags
-
-    # You can define other functions, import new libraries, or add other Python files as needed, as long as
-    # the tag_language function is retained and correctly accomplishes the expected task.
-
-    # Currently, the bot just tags every token as FIL. Replace this with your more intelligent predictions.
-    return ['FIL' for i in tokens]
+    return tags
 
 if __name__ == "__main__":
     # Example usage
