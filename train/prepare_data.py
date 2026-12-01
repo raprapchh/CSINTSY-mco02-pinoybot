@@ -13,7 +13,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-INPUT = ROOT / "final_dataset.csv"
+INPUT = ROOT / "train" / "final_dataset.csv"
 OUTPUT = ROOT / "train" / "labeled_dataset.csv"
 
 # Labels decided by our group. Key: word_id.

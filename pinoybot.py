@@ -16,6 +16,9 @@ def tag_language(tokens: List[str]) -> List[str]:
     #    Example: with open('trained_model.pkl', 'rb') as f: model = pickle.load(f)
     #    (Replace with your actual model loading code)
 
+    if not tokens:
+        return []
+
     model_path = Path(__file__).resolve().with_name("pinoybot_model.pkl")
     with model_path.open("rb") as file:
         model = pickle.load(file)
