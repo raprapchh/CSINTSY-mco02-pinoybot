@@ -1,28 +1,23 @@
-"""
-Trains the language identifier and saves it for pinoybot.py.
-
-Run from the project root: python3 -m train.train
-"""
 
 import pickle
 
 import pandas as pd
-from sklearn.tree import DecisionTreeClassifier
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, classification_report
-from train.features import make_ngram_model
+
+from train.features import make_hybrid_model
 
 SEED = 42
 
 data = pd.read_csv("train/labeled_dataset.csv")
 
-# split by sentence (not by word) so words of one sentence never end up in two sets: 70/15/15
+
 sentence_ids = data["sentence_id"].unique()
 train_ids, rest_ids = train_test_split(sentence_ids, test_size=0.3, random_state=SEED)
 val_ids, test_ids = train_test_split(rest_ids, test_size=0.5, random_state=SEED)
 
 
-def build(ids):
+def build_dataset(ids):
     X = []
     y = []
     for sentence_id, sentence in data[data["sentence_id"].isin(ids)].groupby("sentence_id", sort=False):
@@ -34,26 +29,30 @@ def build(ids):
     return X, y
 
 
-X_train, y_train = build(train_ids)
-X_val, y_val = build(val_ids)
-X_test, y_test = build(test_ids)
-print(f"Sentences: {len(train_ids)} train, {len(val_ids)} validation, {len(test_ids)} test")
+X_train, y_train = build_dataset(train_ids)
+X_val, y_val = build_dataset(val_ids)
+X_test, y_test = build_dataset(test_ids)
+
+print(f"Dataset split: {len(train_ids)} train, {len(val_ids)} val, {len(test_ids)} test sentences")
+print(f"               {len(X_train)} train, {len(X_val)} val, {len(X_test)} test words\n")
 
 
-# model = make_ngram_model() # bayes
-model = make_ngram_model(DecisionTreeClassifier(random_state=SEED)) # tree
+model = make_hybrid_model()
 model.fit(X_train, y_train)
 
-# validation: use this score to compare features and settings
-prediction = model.predict(X_val)
-print("Validation accuracy:", accuracy_score(y_val, prediction))
-print(classification_report(y_val, prediction))
+# Validation
+print("--- Validation ---")
+y_pred = model.predict(X_val)
+print(f"Accuracy: {accuracy_score(y_val, y_pred):.4f}\n")
+print(classification_report(y_val, y_pred))
 
-# test: final score for the report, look at it only at the end
-prediction = model.predict(X_test)
-print("Test accuracy:", accuracy_score(y_test, prediction))
-print(classification_report(y_test, prediction))
+# Test
+print("--- Test ---")
+y_pred = model.predict(X_test)
+print(f"Accuracy: {accuracy_score(y_test, y_pred):.4f}\n")
+print(classification_report(y_test, y_pred))
 
+# Save model
 model_path = "pinoybot_model.pkl"
 with open(model_path, "wb") as f:
     pickle.dump(model, f)
