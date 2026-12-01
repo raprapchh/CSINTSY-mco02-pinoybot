@@ -57,7 +57,8 @@ def tag_language(tokens: List[str]) -> List[str]:
     #    Example: with open('trained_model.pkl', 'rb') as f: model = pickle.load(f)
     #    (Replace with your actual model loading code)
 
-    model_path = Path(__file__).resolve().with_name("pinoybot_model.pkl")
+    model_path = Path(__file__).resolve().with_name("ngram_model.pkl")
+    # For the n-gram decision tree, use "decision_tree_ngram_model.pkl" instead.
     with model_path.open("rb") as file:
         model = pickle.load(file)
 
